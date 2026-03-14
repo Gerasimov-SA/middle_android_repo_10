@@ -1,5 +1,6 @@
 package ru.yandex.buggyweatherapp.repository
 
+import android.app.Application
 import android.content.Context
 import android.location.Geocoder
 import android.os.Looper
@@ -13,27 +14,29 @@ import com.google.android.gms.location.Priority
 import ru.yandex.buggyweatherapp.model.Location
 import ru.yandex.buggyweatherapp.utils.LocationTracker
 import java.util.Locale
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class LocationRepository(
-    
-    private val context: Context
+@Singleton
+class LocationRepository @Inject constructor(
+    private val application: Application
 ) {
-    
-    private val fusedLocationClient: FusedLocationProviderClient = 
-        LocationServices.getFusedLocationProviderClient(context)
-    
-    
+
+    private val fusedLocationClient: FusedLocationProviderClient =
+        LocationServices.getFusedLocationProviderClient(application)
+
+
     private var currentLocation: Location? = null
-    
-    
+
+
     private var locationCallback: ((Location?) -> Unit)? = null
-    
-    
+
+
     fun getCurrentLocation(callback: (Location?) -> Unit) {
         try {
             locationCallback = callback
-            
-            
+
+
             fusedLocationClient.lastLocation
                 .addOnSuccessListener { location ->
                     if (location != null) {
@@ -44,7 +47,7 @@ class LocationRepository(
                         currentLocation = userLocation
                         callback(userLocation)
                     } else {
-                        
+
                         requestLocationUpdates(callback)
                     }
                 }
@@ -57,15 +60,15 @@ class LocationRepository(
             callback(null)
         }
     }
-    
-    
+
+
     private fun requestLocationUpdates(callback: (Location?) -> Unit) {
         try {
             val locationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 10000)
                 .setWaitForAccurateLocation(false)
                 .setMinUpdateIntervalMillis(5000)
                 .build()
-            
+
             val locationCallback = object : LocationCallback() {
                 override fun onLocationResult(locationResult: LocationResult) {
                     locationResult.lastLocation?.let { location ->
@@ -75,13 +78,13 @@ class LocationRepository(
                         )
                         currentLocation = userLocation
                         callback(userLocation)
-                        
-                        
+
+
                     }
                 }
             }
-            
-            
+
+
             fusedLocationClient.requestLocationUpdates(
                 locationRequest,
                 locationCallback,
@@ -92,16 +95,16 @@ class LocationRepository(
             callback(null)
         }
     }
-    
-    
+
+
     fun getCityNameFromLocation(location: Location): String? {
         try {
-            
-            val geocoder = Geocoder(context, Locale.getDefault())
-            
+
+            val geocoder = Geocoder(application, Locale.getDefault())
+
             @Suppress("DEPRECATION")
             val addresses = geocoder.getFromLocation(location.latitude, location.longitude, 1)
-            
+
             return if (!addresses.isNullOrEmpty()) {
                 val address = addresses[0]
                 if (address.locality != null) {
@@ -119,11 +122,11 @@ class LocationRepository(
             return null
         }
     }
-    
-    
+
+
     fun startLocationTracking() {
-        LocationTracker.getInstance(context).startTracking()
+        LocationTracker.getInstance(application).startTracking()
     }
-    
-    
+
+
 }
